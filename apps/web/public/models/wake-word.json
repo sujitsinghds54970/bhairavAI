@@ -1,0 +1,20 @@
+{
+  "enabled": false,
+  "engine": "sherpa_onnx",
+  "phrase": null,
+  "keyword": "HEY_BHAIRAV",
+  "keyword_tokens": "HH EY1 B AA1 R AH0 V",
+  "keyword_metadata": " :1.5 #0.25 @HEY_BHAIRAV",
+  "supplemental_lexicon": "apps/api/scripts/sherpa_lexicon_extension.txt",
+  "tokenizer": "phone+ppinyin",
+  "model_file": "sherpa-kws-preload.data",
+  "model_format": "sherpaw-preload",
+  "engine_model_file": "sherpa-kws-preload.js.metadata",
+  "model_checksum": "4ca3ae0d147df1576fac87a4837f5a8959f4f87600a8306c57cc67eb8b40494d",
+  "engine_model_checksum": "e7e223298765f02cdc868d8d1af52fd2c0da6aeef2a5af4122489fd7a8ed1e7b",
+  "language": "zh-en",
+  "target_platform": "web-wasm-worker",
+  "model_version": "zipformer-zh-en-3M-2025-12-20",
+  "license_reference": "https://huggingface.co/moeru-ai/sherpa-onnx-kws-zipformer-zh-en-3M-2025-12-20",
+  "status": "Experimental Sherpa-ONNX KWS assets staged. Complete Hey Bhairav tokens are generated but real positive inference remains unvalidated."
+}

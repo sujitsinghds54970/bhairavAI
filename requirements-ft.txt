@@ -1,0 +1,11 @@
+# Apple Silicon fine-tuning stack
+mlx>=0.29.0
+mlx-lm>=0.28.0
+torch>=2.6.0
+transformers>=4.46.0
+trl>=0.12.0
+peft>=0.14.0
+datasets>=3.2.0
+accelerate>=1.2.0
+psycopg2-binary>=2.9.10
+psycopg[binary]>=3.2.3

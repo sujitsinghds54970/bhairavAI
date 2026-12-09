@@ -1,0 +1,109 @@
+services:
+  api:
+    container_name: bhairav-api
+    build:
+      context: ./apps/api
+      dockerfile: Dockerfile.prod
+    env_file:
+      - ./apps/api/.env
+      - ./apps/api/.env.production
+    volumes:
+      - ./scripts/reset_owner_password.py:/app/scripts/reset_owner_password.py:ro
+      - branding_data:/app/data/branding
+    environment:
+      DATABASE_URL: postgresql+asyncpg://postgres:postgres@db:5432/bhairav
+      REDIS_URL: redis://redis:6379/0
+      MOCK_MODE: "false"
+      CORS_ORIGINS: '["https://bhairavai.in", "https://www.bhairavai.in"]'
+    expose:
+      - "8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    mem_limit: 1g
+    restart: unless-stopped
+
+  web:
+    container_name: bhairav-web
+    build:
+      context: ./apps/web
+      args:
+        NEXT_PUBLIC_API_URL: https://bhairavai.in/api/v1
+        NEXT_PUBLIC_API_TOKEN: ${NEXT_PUBLIC_API_TOKEN:-}
+    env_file:
+      - ./apps/web/.env.production
+    environment:
+      API_BASE_URL: http://api:8000
+    expose:
+      - "3000"
+    depends_on:
+      - api
+    mem_limit: 768m
+    restart: unless-stopped
+
+  db:
+    container_name: bhairav-db
+    build:
+      context: ./infra/postgres
+      dockerfile: Dockerfile
+    image: bhairav-postgres:16
+    command:
+      - postgres
+      - -c
+      - shared_preload_libraries=pg_cron
+      - -c
+      - cron.database_name=bhairav
+    environment:
+      POSTGRES_DB: bhairav
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/001-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    mem_limit: 512m
+    restart: unless-stopped
+
+  redis:
+    container_name: bhairav-redis
+    image: redis:7-alpine
+    command: ["redis-server", "--maxmemory", "48mb", "--maxmemory-policy", "allkeys-lru"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    mem_limit: 128m
+    restart: unless-stopped
+
+  caddy:
+    container_name: bhairav-caddy
+    image: caddy:2-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./infra/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - api
+      - web
+    mem_limit: 128m
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  caddy_data:
+  caddy_config:
+  branding_data:
+  redis_data:

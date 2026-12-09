@@ -1,0 +1,31 @@
+www.bhairavai.in {
+	redir https://bhairavai.in{uri} permanent
+}
+
+bhairavai.in {
+	handle /api/v1/health {
+		rewrite * /health
+		reverse_proxy api:8000
+	}
+
+	handle /api/auth/* {
+		reverse_proxy web:3000 {
+			header_up X-Forwarded-Proto {scheme}
+			header_up X-Forwarded-Host {host}
+		}
+	}
+
+	handle /api/v1/* {
+		reverse_proxy api:8000 {
+			header_up X-Real-IP {remote_host}
+			flush_interval -1
+		}
+	}
+
+	handle {
+		reverse_proxy web:3000 {
+			header_up X-Forwarded-Proto {scheme}
+			header_up X-Forwarded-Host {host}
+		}
+	}
+}

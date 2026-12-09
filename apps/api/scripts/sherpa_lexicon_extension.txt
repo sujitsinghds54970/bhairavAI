@@ -1,0 +1,5 @@
+# Supplemental lexicon for Hey Bhairav.
+# These entries are candidates, not production-certified pronunciations.
+# HEY uses the original CMU lexicon entry.
+BHAIRAV B AA1 R AH0 V
+BAIRAV B EH1 R AH0 V
