@@ -60,6 +60,7 @@ coverage/
 docker-data/
 postgres-data/
 redis-data/
+infra/secrets/
 *.log
 
 # Local training data and model checkpoints

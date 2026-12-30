@@ -46,6 +46,7 @@ class Settings(BaseSettings):
         env_file_encoding="utf-8",
         extra="ignore",
         case_sensitive=False,
+        hide_input_in_errors=True,
     )
 
     app_name: str = "Bhairav-AI API"
@@ -54,8 +55,13 @@ class Settings(BaseSettings):
     deployment_mode: Literal["personal", "saas"] = "personal"
     voice_model_warmup: bool = True
     saas_admin_emails: str = ""
-    database_url: str = "postgresql+asyncpg://bhairav:bhairav@localhost:5432/bhairav"
-    redis_url: str = "redis://localhost:6379/0"
+    database_url: str = Field(
+        default="postgresql+asyncpg://bhairav:bhairav@localhost:5432/bhairav",
+        repr=False,
+    )
+    database_url_file: Path | None = Field(default=None, exclude=True, repr=False)
+    redis_url: str = Field(default="redis://localhost:6379/0", repr=False)
+    redis_url_file: Path | None = Field(default=None, exclude=True, repr=False)
     mock_mode: bool = True
     enable_pii_masking: bool = True
     llm_provider: Literal[
@@ -165,6 +171,24 @@ class Settings(BaseSettings):
     otel_exporter_otlp_endpoint: str | None = None
     otel_service_name: str = "bhairav-api"
 
+    @model_validator(mode="before")
+    @classmethod
+    def load_connection_url_files(cls, values: Any) -> Any:
+        if not isinstance(values, dict):
+            return values
+        for setting_name in ("database_url", "redis_url"):
+            file_path = values.get(f"{setting_name}_file")
+            if file_path is None:
+                continue
+            try:
+                secret_value = Path(file_path).read_text(encoding="utf-8").strip()
+            except OSError as exc:
+                raise ValueError(f"{setting_name.upper()}_FILE could not be read") from exc
+            if not secret_value:
+                raise ValueError(f"{setting_name.upper()}_FILE must not be empty")
+            values[setting_name] = secret_value
+        return values
+
     @field_validator("database_url", mode="before")
     @classmethod
     def use_async_postgres_driver(cls, value: str) -> str:
@@ -177,6 +201,15 @@ class Settings(BaseSettings):
         if not value.startswith("postgresql+asyncpg://"):
             raise ValueError("DATABASE_URL must use PostgreSQL with the asyncpg driver.")
         return value
+
+    @field_validator("redis_url", mode="before")
+    @classmethod
+    def validate_redis_url(cls, value: Any) -> str:
+        normalized = str(value or "").strip()
+        parsed = urlparse(normalized)
+        if parsed.scheme not in {"redis", "rediss"} or not parsed.hostname or parsed.fragment:
+            raise ValueError("REDIS_URL must use redis:// or rediss:// and include a hostname.")
+        return normalized
 
     @field_validator("erp_api_base_url", mode="before")
     @classmethod

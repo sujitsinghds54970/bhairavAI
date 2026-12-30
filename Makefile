@@ -1,6 +1,7 @@
 .PHONY: help install dev migrate test lint typecheck docker-up docker-down seed
 
 COMPOSE_FILE := infra/docker-compose.yml
+COMPOSE := docker compose --env-file .env -f $(COMPOSE_FILE)
 
 help:
 	@printf '%s\n' \
@@ -36,10 +37,10 @@ typecheck:
 	pnpm --dir apps/web typecheck
 
 docker-up:
-	docker compose -f $(COMPOSE_FILE) up --build
+	$(COMPOSE) up --build
 
 docker-down:
-	docker compose -f $(COMPOSE_FILE) down
+	$(COMPOSE) down
 
 seed:
 	uv run --project apps/api python -m app.seed

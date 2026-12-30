@@ -11,10 +11,15 @@ services:
       - ./scripts/reset_owner_password.py:/app/scripts/reset_owner_password.py:ro
       - branding_data:/app/data/branding
     environment:
-      DATABASE_URL: postgresql+asyncpg://postgres:postgres@db:5432/bhairav
-      REDIS_URL: redis://redis:6379/0
+      DATABASE_URL_FILE: /run/secrets/database_url
+      REDIS_URL_FILE: /run/secrets/redis_url
       MOCK_MODE: "false"
       CORS_ORIGINS: '["https://bhairavai.in", "https://www.bhairavai.in"]'
+    secrets:
+      - source: database_url
+        target: database_url
+      - source: redis_url
+        target: redis_url
     expose:
       - "8000"
     depends_on:
@@ -56,12 +61,15 @@ services:
       - -c
       - cron.database_name=bhairav
     environment:
-      POSTGRES_DB: bhairav
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: ${PROD_POSTGRES_DB:?Set PROD_POSTGRES_DB outside source control}
+      POSTGRES_USER: ${PROD_POSTGRES_USER:?Set PROD_POSTGRES_USER outside source control}
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/001-init.sql:ro
+    secrets:
+      - source: postgres_password
+        target: postgres_password
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
       interval: 5s
@@ -73,9 +81,19 @@ services:
   redis:
     container_name: bhairav-redis
     image: redis:7-alpine
-    command: ["redis-server", "--maxmemory", "48mb", "--maxmemory-policy", "allkeys-lru"]
+    command:
+      - redis-server
+      - --maxmemory
+      - 48mb
+      - --maxmemory-policy
+      - allkeys-lru
+      - --aclfile
+      - /run/secrets/redis_users.acl
     volumes:
       - redis_data:/data
+    secrets:
+      - source: redis_acl
+        target: redis_users.acl
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -107,3 +125,13 @@ volumes:
   caddy_config:
   branding_data:
   redis_data:
+
+secrets:
+  database_url:
+    file: ${PROD_DATABASE_URL_FILE:?Set PROD_DATABASE_URL_FILE to a protected secret file}
+  redis_url:
+    file: ${PROD_REDIS_URL_FILE:?Set PROD_REDIS_URL_FILE to a protected secret file}
+  postgres_password:
+    file: ${PROD_POSTGRES_PASSWORD_FILE:?Set PROD_POSTGRES_PASSWORD_FILE to a protected secret file}
+  redis_acl:
+    file: ${PROD_REDIS_ACL_FILE:?Set PROD_REDIS_ACL_FILE to a protected ACL file}
